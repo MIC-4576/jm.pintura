@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>SISTEMA JM V10 - ORÇAMENTO E RECIBO</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        :root { --jm-red: #cc0000; --jm-black: #1a1a1a; --jm-blue: #002e5d; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f7f6; padding: 20px; color: #333; }
+        .container { max-width: 950px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        
+        .brand-header { text-align: center; border-bottom: 5px solid var(--jm-red); padding-bottom: 20px; margin-bottom: 25px; }
+        .brand-header img { max-height: 100px; margin-bottom: 10px; }
+        
+        .section-title { background: var(--jm-black); color: white; padding: 10px 15px; border-radius: 6px; font-size: 13px; margin: 20px 0 10px; font-weight: bold; text-transform: uppercase; }
+        .form-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .span-2 { grid-column: span 2; }
+        
+        label { display: block; font-size: 10px; font-weight: bold; color: #555; margin-bottom: 3px; }
+        input, select, textarea { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; font-size: 13px; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { background: #f8f9fa; padding: 10px; text-align: left; font-size: 12px; border-bottom: 2px solid #eee; }
+        .total-box { background: var(--jm-blue); color: white; padding: 20px; border-radius: 8px; margin-top: 25px; display: flex; justify-content: space-between; align-items: center; }
+        
+        .btn-print { padding: 15px; border: none; border-radius: 8px; color: white; font-weight: bold; cursor: pointer; text-transform: uppercase; width: 48%; transition: 0.3s; font-size: 14px; }
+        .btn-print:hover { filter: brightness(1.2); transform: scale(1.01); }
+
+        footer { text-align: center; margin-top: 40px; font-size: 11px; color: #666; border-top: 1px solid #eee; padding-top: 20px; line-height: 1.6; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="brand-header">
+        <img src="LOGO JM SF.png" id="imgJM" alt="LOGO JM" onerror="this.style.display='none'">
+        <h1 style="margin:0; color:var(--jm-red); font-size: 26px;">JM PINTURA AUTOMOTIVA</h1>
+        <p style="margin:5px 0; font-weight: bold;">PINTURA DE VEICULOS</p>
+        <div style="font-size: 11px; color: #444;">
+            CNPJ: 31.895.213/0001-52 | Contatos: (91) 98376-7203 / (91) 99257-1201<br>
+            WE 28, CIDADE NOVA IV (SENTIDO FORMOSA), Nº 211 - ANANINDEUA, PA<br>
+            E-mail: jm.trindade03@gmail.com
+        </div>
+    </div>
+
+    <div class="section-title">Dados do Cliente</div>
+    <div class="form-grid">
+        <div class="span-2"><label>NOME / RAZÃO SOCIAL</label><input type="text" id="nome"></div>
+        <div class="span-2"><label>CPF / CNPJ</label><input type="text" id="cpf"></div>
+        <div class="span-2"><label>ENDEREÇO COMPLETO</label><input type="text" id="endereco"></div>
+        <div><label>TELEFONE</label><input type="text" id="telefone"></div>
+        <div><label>CEP</label><input type="text" id="cep"></div>
+        <div class="span-2"><label>E-MAIL</label><input type="text" id="email"></div>
+        <div class="span-2"><label>DATA DE EMISSÃO</label><input type="date" id="dataEmissao"></div>
+    </div>
+
+    <div class="section-title">Dados do Veículo</div>
+    <div class="form-grid">
+        <div class="span-2"><label>MARCA / MODELO</label><input type="text" id="veiculo"></div>
+        <div><label>PLACA</label><input type="text" id="placa"></div>
+        <div><label>ANO / MOD</label><input type="text" id="ano"></div>
+        <div><label>COR</label><input type="text" id="cor"></div>
+        <div><label>KM</label><input type="text" id="km"></div>
+        <div class="span-2"><label>VERIFICAR PRESENÇA DE ESTEPE</label>
+            <select id="estepe"><option>PRESENTE (SIM)</option><option>NÃO PRESENTE</option></select>
+        </div>
+    </div>
+
+    <div class="section-title">Serviços e Peças</div>
+    <table id="tabela">
+        <thead>
+            <tr>
+                <th>DESCRIÇÃO DETALHADA</th>
+                <th style="width: 150px;">VALOR (R$)</th>
+                <th style="width: 30px;"></th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><textarea style="min-height:45px;" class="item-desc"></textarea></td>
+                <td><input type="number" class="item-val" value="0.00" oninput="calcular()"></td>
+                <td><button onclick="this.parentElement.parentElement.remove(); calcular();" style="color:red; background:none; border:none; cursor:pointer;">✕</button></td>
+            </tr>
+        </tbody>
+    </table>
+    <button onclick="addLinha()" style="margin-top:10px; cursor:pointer; padding: 5px 10px;">+ Adicionar Item</button>
+
+    <div class="total-box">
+        <div style="font-size: 22px; font-weight: bold;">TOTAL: R$ <span id="totalTxt">0,00</span></div>
+        <div style="font-weight: bold;">GARANTIA: 30 DIAS</div>
+    </div>
+
+    <div style="margin-top: 15px;"><label>OBSERVAÇÕES ADICIONAIS</label><textarea id="obs" style="min-height: 60px;"></textarea></div>
+
+    <div style="display: flex; justify-content: space-between; margin-top: 25px;">
+        <button class="btn-print" style="background: var(--jm-black);" onclick="gerar('ORÇAMENTO')">Gerar Orçamento</button>
+        <button class="btn-print" style="background: var(--jm-red);" onclick="gerar('RECIBO')">Gerar Recibo</button>
+    </div>
+
+    <footer>
+        <img src="logo mic sf.png" id="imgMIC" style="max-height: 35px;" onerror="this.style.display='none'">
+        <br>
+        <strong>TODOS OS DIREITOS RESERVADOS</strong> - Software Licenciado por: <strong>MIC INTERAÇÕES E CRIAÇÕES</strong><br>
+        CNPJ: 65.201.904/0001-20 | AUTORIZADO USO PARA JM PINTURA AUTOMOTIVA
+    </footer>
+</div>
+
+<script>
+    // Inicializa data
+    document.getElementById('dataEmissao').valueAsDate = new Date();
+
+    function addLinha() {
+        const tr = document.querySelector('#tabela tbody').insertRow();
+        tr.innerHTML = `<td><textarea style="min-height:45px;" class="item-desc"></textarea></td><td><input type="number" class="item-val" value="0.00" oninput="calcular()"></td><td><button onclick="this.parentElement.parentElement.remove(); calcular();" style="color:red; background:none; border:none; cursor:pointer;">✕</button></td>`;
+    }
+
+    function calcular() {
+        let t = 0;
+        document.querySelectorAll('.item-val').forEach(i => t += parseFloat(i.value || 0));
+        document.getElementById('totalTxt').innerText = t.toLocaleString('pt-BR', {minimumFractionDigits: 2});
+    }
+
+    // Converte imagem para usar no PDF com segurança
+    function getImgData(img) {
+        try {
+            if (!img || img.naturalWidth === 0) return null;
+            const canvas = document.createElement("canvas");
+            canvas.width = img.naturalWidth;
+            canvas.height = img.naturalHeight;
+            canvas.getContext("2d").drawImage(img, 0, 0);
+            return canvas.toDataURL("image/png");
+        } catch (e) { return null; }
+    }
+
+    function gerar(tipo) {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        const cor = (tipo === 'RECIBO') ? [204, 0, 0] : [26, 26, 26];
+
+        // 1. Logo Superior
+        const logoJM = getImgData(document.getElementById('imgJM'));
+        if(logoJM) doc.addImage(logoJM, 'PNG', 15, 10, 30, 22);
+
+        // 2. Cabeçalho Oficina
+        doc.setFillColor(cor[0], cor[1], cor[2]);
+        doc.rect(50, 10, 145, 12, 'F');
+        doc.setTextColor(255); doc.setFontSize(14);
+        doc.text(tipo + " PROFISSIONAL", 122, 18, {align:'center'});
+
+        doc.setTextColor(40); doc.setFontSize(8);
+        doc.text("JM RODRIGUES TRINDADE - CNPJ: 31.895.213/0001-52", 50, 26);
+        doc.text("WE 28, CIDADE NOVA IV, Nº 211 - (91) 98376-7203 / (91) 99257-1201", 50, 30);
+        doc.text("E-mail: JM.TRINDADE03@GMAIL.COM", 50, 34);
+
+        // 3. Bloco Cliente e Veículo
+        doc.setFillColor(245, 245, 245); doc.rect(15, 42, 180, 42, 'F');
+        doc.setTextColor(0); doc.setFontSize(8);
+        doc.text(`CLIENTE: ${document.getElementById('nome').value.toUpperCase()}`, 20, 48);
+        doc.text(`CPF/CNPJ: ${document.getElementById('cpf').value} | TELEFONE: ${document.getElementById('telefone').value}`, 20, 53);
+        doc.text(`ENDEREÇO: ${document.getElementById('endereco').value} | CEP: ${document.getElementById('cep').value}`, 20, 58);
+        doc.text(`EMAIL: ${document.getElementById('email').value}`, 20, 63);
+        
+        doc.text(`VEÍCULO: ${document.getElementById('veiculo').value.toUpperCase()} | PLACA: ${document.getElementById('placa').value.toUpperCase()}`, 20, 72);
+        doc.text(`ANO/MOD: ${document.getElementById('ano').value} | COR: ${document.getElementById('cor').value} | KM: ${document.getElementById('km').value}`, 20, 77);
+        doc.text(`ESTEPE: ${document.getElementById('estepe').value}`, 20, 82);
+
+        // 4. Tabela de Serviços
+        const rows = [];
+        document.querySelectorAll('#tabela tbody tr').forEach(tr => {
+            const d = tr.querySelector('.item-desc').value;
+            const v = tr.querySelector('.item-val').value;
+            if(d) rows.push([d, `R$ ${parseFloat(v).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`]);
+        });
+
+        doc.autoTable({
+            startY: 88,
+            head: [['DESCRIÇÃO DETALHADA DO SERVIÇO / PEÇA', 'VALOR (R$)']],
+            body: rows,
+            headStyles: { fillColor: cor },
+            theme: 'grid',
+            styles: { fontSize: 8 }
+        });
+
+        // 5. Total e Obs
+        let fY = doc.lastAutoTable.finalY + 10;
+        doc.setFontSize(11);
+        doc.text("TOTAL GERAL: R$ " + document.getElementById('totalTxt').innerText, 195, fY, {align:'right'});
+        doc.setFontSize(8);
+        doc.text("Garantia: 30 Dias de Garantia Profissional", 15, fY);
+
+        if(document.getElementById('obs').value) {
+            fY += 10;
+            doc.text("OBSERVAÇÕES: " + document.getElementById('obs').value, 15, fY);
+        }
+
+        // 6. Rodapé MIC e Direitos
+        const logoMIC = getImgData(document.getElementById('imgMIC'));
+        if(logoMIC) doc.addImage(logoMIC, 'PNG', 95, 272, 20, 10);
+        
+        doc.setFontSize(7); doc.setTextColor(150);
+        doc.text("TODOS OS DIREITOS RESERVADOS - Software Licenciado por: MIC INTERAÇÕES E CRIAÇÕES", 105, 285, {align:'center'});
+        doc.text("CNPJ: 65.201.904/0001-20 | AUTORIZADO USO PARA JM PINTURA AUTOMOTIVA", 105, 289, {align:'center'});
+
+        // 7. Nome do arquivo: TIPO_JM_CLIENTE_CARRO_COR.pdf
+        const cNome = document.getElementById('nome').value || 'CLIENTE';
+        const cCarro = document.getElementById('veiculo').value || 'CARRO';
+        const cCor = document.getElementById('cor').value || 'COR';
+        
+        const finalFileName = `${tipo}_JM_${cNome}_${cCarro}_${cCor}.pdf`.toUpperCase().replace(/\s+/g, '_');
+        doc.save(finalFileName);
+    }
+</script>
+</body>
+</html>
